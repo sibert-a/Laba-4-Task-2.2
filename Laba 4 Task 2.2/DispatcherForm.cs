@@ -17,7 +17,7 @@ namespace DispatcherGraph
         private bool serverRunning = false;
 
         // данные для графиков
-        private int dataCount = 0;
+        private DateTime startTime;            // начало отсчёта для оси времени
         private double lastTemperature = 0;
         private double lastPressure = 0;
 
@@ -43,7 +43,11 @@ namespace DispatcherGraph
             seriesTemp.MarkerColor = Color.DarkRed;
             chartTemperature.Series.Add(seriesTemp);
 
-            chartTemperature.ChartAreas[0].AxisX.Title = "Время (секунды)";
+            chartTemperature.ChartAreas[0].AxisX.Title = "Время (сек)";
+            chartTemperature.ChartAreas[0].AxisX.Interval = 5;
+            chartTemperature.ChartAreas[0].AxisX.LabelStyle.Format = "0";
+            chartTemperature.ChartAreas[0].AxisX.MajorGrid.Interval = 5;
+
             chartTemperature.ChartAreas[0].AxisY.Title = "Температура (°C)";
             chartTemperature.ChartAreas[0].AxisY.Minimum = 0;
             chartTemperature.ChartAreas[0].AxisY.Maximum = 100;
@@ -61,15 +65,19 @@ namespace DispatcherGraph
             seriesPress.MarkerColor = Color.DarkBlue;
             chartPressure.Series.Add(seriesPress);
 
-            chartPressure.ChartAreas[0].AxisX.Title = "Время (секунды)";
+            chartPressure.ChartAreas[0].AxisX.Title = "Время (сек)";
+            chartPressure.ChartAreas[0].AxisX.Interval = 5;
+            chartPressure.ChartAreas[0].AxisX.LabelStyle.Format = "0";
+            chartPressure.ChartAreas[0].AxisX.MajorGrid.Interval = 5;
+
             chartPressure.ChartAreas[0].AxisY.Title = "Давление (атм)";
             chartPressure.ChartAreas[0].AxisY.Minimum = 0;
             chartPressure.ChartAreas[0].AxisY.Maximum = 6;
-            chartPressure.ChartAreas[0].AxisY.Interval = 0.5;
+            chartPressure.ChartAreas[0].AxisY.Interval = 1;   // целые значения
             chartPressure.Titles[0].Text = "График давления";
         }
 
-        // добавление точки на график
+        // добавление точки на график (работает с временной осью)
         private void AddDataPoint(double temperature, double pressure)
         {
             if (chartTemperature.InvokeRequired)
@@ -80,20 +88,31 @@ namespace DispatcherGraph
 
             lock (dataLock)
             {
-                dataCount++;
+                // Фиксируем время старта при первом вызове или после очистки
+                if (startTime == default)
+                    startTime = DateTime.Now;
 
-                // добавляем точку температуры
-                chartTemperature.Series["Температура"].Points.AddXY(dataCount, temperature);
-                chartPressure.Series["Давление"].Points.AddXY(dataCount, pressure);
+                double elapsed = (DateTime.Now - startTime).TotalSeconds;
 
-                // ограничиваем количество отображаемых точек (последние 60)
-                if (chartTemperature.Series["Температура"].Points.Count > 60)
-                {
-                    chartTemperature.Series["Температура"].Points.RemoveAt(0);
-                    chartPressure.Series["Давление"].Points.RemoveAt(0);
-                }
+                // Добавляем точки с X = прошедшее время в секундах
+                chartTemperature.Series["Температура"].Points.AddXY(elapsed, temperature);
+                chartPressure.Series["Давление"].Points.AddXY(elapsed, pressure);
 
-                // обновляем значения на панели
+                // Обновляем границы оси X для отображения последних 60 секунд
+                double minX = Math.Max(0, elapsed - 60);
+                double maxX = Math.Max(60, elapsed);
+
+                chartTemperature.ChartAreas[0].AxisX.Minimum = minX;
+                chartTemperature.ChartAreas[0].AxisX.Maximum = maxX;
+
+                chartPressure.ChartAreas[0].AxisX.Minimum = minX;
+                chartPressure.ChartAreas[0].AxisX.Maximum = maxX;
+
+                // Удаляем точки старше 60 секунд
+                RemoveOldPoints(chartTemperature.Series["Температура"], minX);
+                RemoveOldPoints(chartPressure.Series["Давление"], minX);
+
+                // Обновляем значения на панели
                 lblTempValue.Text = $"{temperature:F2} °C";
                 lblPressValue.Text = $"{pressure:F3} атм";
 
@@ -123,6 +142,15 @@ namespace DispatcherGraph
 
                 lastTemperature = temperature;
                 lastPressure = pressure;
+            }
+        }
+
+        // удаление точек с X < minX из указанной серии
+        private void RemoveOldPoints(Series series, double minX)
+        {
+            while (series.Points.Count > 0 && series.Points[0].XValue < minX)
+            {
+                series.Points.RemoveAt(0);
             }
         }
 
@@ -158,7 +186,6 @@ namespace DispatcherGraph
 
             AddLog($"Сервер запущен на порту {txtPort.Text}", Color.Green);
             btnStart.Enabled = false;
-            btnStop.Enabled = true;
         }
 
         // остановка сервера
@@ -168,7 +195,6 @@ namespace DispatcherGraph
             serverListener?.Stop();
 
             btnStart.Enabled = true;
-            btnStop.Enabled = false;
 
             AddLog("Сервер остановлен", Color.Orange);
         }
@@ -232,9 +258,16 @@ namespace DispatcherGraph
         {
             lock (dataLock)
             {
-                dataCount = 0;
+                startTime = default; // сброс времени, чтобы начать заново
                 chartTemperature.Series["Температура"].Points.Clear();
                 chartPressure.Series["Давление"].Points.Clear();
+
+                // Сброс границ оси X в автоматический режим (на время очистки)
+                chartTemperature.ChartAreas[0].AxisX.Minimum = double.NaN;
+                chartTemperature.ChartAreas[0].AxisX.Maximum = double.NaN;
+                chartPressure.ChartAreas[0].AxisX.Minimum = double.NaN;
+                chartPressure.ChartAreas[0].AxisX.Maximum = double.NaN;
+
                 AddLog("Графики очищены", Color.Gray);
             }
         }
@@ -250,11 +283,6 @@ namespace DispatcherGraph
             }
 
             StartServer();
-        }
-
-        private void BtnStop_Click(object sender, EventArgs e)
-        {
-            StopServer();
         }
 
         private void BtnClear_Click(object sender, EventArgs e)

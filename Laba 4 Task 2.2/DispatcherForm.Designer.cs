@@ -30,7 +30,6 @@
             this.lblPort = new System.Windows.Forms.Label();
             this.txtPort = new System.Windows.Forms.TextBox();
             this.btnStart = new System.Windows.Forms.Button();
-            this.btnStop = new System.Windows.Forms.Button();
             this.btnClear = new System.Windows.Forms.Button();
             this.btnExit = new System.Windows.Forms.Button();
             this.groupBoxStatus = new System.Windows.Forms.GroupBox();
@@ -82,7 +81,6 @@
             this.groupBoxControl.Controls.Add(this.lblPort);
             this.groupBoxControl.Controls.Add(this.txtPort);
             this.groupBoxControl.Controls.Add(this.btnStart);
-            this.groupBoxControl.Controls.Add(this.btnStop);
             this.groupBoxControl.Controls.Add(this.btnClear);
             this.groupBoxControl.Controls.Add(this.btnExit);
             this.groupBoxControl.Location = new System.Drawing.Point(618, 12);
@@ -116,17 +114,6 @@
             this.btnStart.Text = "Запустить сервер";
             this.btnStart.UseVisualStyleBackColor = false;
             this.btnStart.Click += new System.EventHandler(this.BtnStart_Click);
-
-            // btnStop
-            this.btnStop.BackColor = System.Drawing.Color.LightCoral;
-            this.btnStop.Enabled = false;
-            this.btnStop.Location = new System.Drawing.Point(125, 55);
-            this.btnStop.Name = "btnStop";
-            this.btnStop.Size = new System.Drawing.Size(110, 30);
-            this.btnStop.TabIndex = 3;
-            this.btnStop.Text = "Остановить";
-            this.btnStop.UseVisualStyleBackColor = false;
-            this.btnStop.Click += new System.EventHandler(this.BtnStop_Click);
 
             // btnClear
             this.btnClear.Location = new System.Drawing.Point(9, 95);
@@ -245,7 +232,6 @@
         private System.Windows.Forms.Label lblPort;
         private System.Windows.Forms.TextBox txtPort;
         private System.Windows.Forms.Button btnStart;
-        private System.Windows.Forms.Button btnStop;
         private System.Windows.Forms.Button btnClear;
         private System.Windows.Forms.Button btnExit;
         private System.Windows.Forms.GroupBox groupBoxStatus;
